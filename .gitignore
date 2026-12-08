@@ -1,0 +1,9 @@
+bin/
+obj/
+dist/
+*.zip
+*.user
+.vs/
+.idea/
+package/*.dll
+make-icon.ps1
