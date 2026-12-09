@@ -1,9 +1,11 @@
 # Relaxed Quota
 
-Company buying rate always 100%, no profit quota, no deadline.
+Company buying rate always 100%, no quota, no deadline, free travel.
 
 - The deadline monitor shows the day of the save and the quota monitor shows the group credits.
-- The host needs the mod. Other players should have it too, or their monitors show the game's own numbers.
+- Routing to a moon costs nothing. The moons list still shows the normal prices.
+- The host needs the mod. Other players should have it too, or their monitors show the game's own numbers
+  and they pay for routes they confirm.
 - Challenge moons are left alone.
 
 ## Config
@@ -16,6 +18,7 @@ BuyingRate = 1           # 1 = 100%
 FreezeDeadline = true
 DeadlineDays = 3
 QuotaRequirement = 0     # -1 = the game's own quota
+FreeTravel = true
 [Monitors]
 DeadlineMonitorText = DAY\n{day}
 QuotaMonitorText = CREDITS\n{credits}

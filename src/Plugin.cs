@@ -10,14 +10,14 @@ using UnityEngine;
 namespace RelaxedQuota
 {
     // Keeps the Company buying rate fixed, the profit quota at a set value and the deadline from running out,
-    // and shows the day number and the group credits on the two ship monitors instead.
+    // makes routing to a moon free, and shows the day number and the group credits on the two ship monitors instead.
     // Patch targets checked against Lethal Company v81.
     [BepInPlugin(Guid, Name, Version)]
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "relaxedquota";
         public const string Name = "RelaxedQuota";
-        public const string Version = "0.2.2";
+        public const string Version = "0.3.0";
         private const string DayMessage = "relaxedquota.day";
 
         internal static ManualLogSource Log;
@@ -25,6 +25,7 @@ namespace RelaxedQuota
         internal static ConfigEntry<bool> FreezeDeadline;
         internal static ConfigEntry<int> DeadlineDays;
         internal static ConfigEntry<int> QuotaRequirement;
+        internal static ConfigEntry<bool> FreeTravel;
         internal static ConfigEntry<string> DeadlineMonitorText;
         internal static ConfigEntry<string> QuotaMonitorText;
         internal static ConfigEntry<bool> HideDaysLeftPopup;
@@ -43,6 +44,8 @@ namespace RelaxedQuota
             QuotaRequirement = Config.Bind("General", "QuotaRequirement", 0,
                 new ConfigDescription("Profit quota to hold. 0 = nothing has to be sold and the quota never rolls over. -1 = leave the game's quota alone.",
                     new AcceptableValueRange<int>(-1, 1000000)));
+            FreeTravel = Config.Bind("General", "FreeTravel", true,
+                "Routing to a moon costs nothing. The moons list still shows the normal prices. The player at the terminal needs the mod.");
             DeadlineMonitorText = Config.Bind("Monitors", "DeadlineMonitorText", "DAY\\n{day}",
                 "Text on the deadline monitor while FreezeDeadline is on. {day} = current day of this save, {credits} = group credits, \\n = new line. Empty = the game's own text.");
             QuotaMonitorText = Config.Bind("Monitors", "QuotaMonitorText", "CREDITS\\n{credits}",
@@ -66,12 +69,13 @@ namespace RelaxedQuota
             Patch(harmony, typeof(StartOfRound), "ResetShip", postfix: nameof(Refresh));
             Patch(harmony, typeof(HUDManager), "DisplayDaysLeft", prefix: nameof(SkipDaysLeftPopup));
             Patch(harmony, typeof(HUDManager), "Update", postfix: nameof(Poll));
-            Log.LogInfo($"{Name} {Version} loaded: rate {BuyingRate.Value}, freeze {FreezeDeadline.Value} ({DeadlineDays.Value} days), quota {QuotaRequirement.Value}");
+            Patch(harmony, typeof(Terminal), "LoadNewNodeIfAffordable", prefix: nameof(FreeRoute), finalizer: nameof(RestoreRoutePrice));
+            Log.LogInfo($"{Name} {Version} loaded: rate {BuyingRate.Value}, freeze {FreezeDeadline.Value} ({DeadlineDays.Value} days), quota {QuotaRequirement.Value}, free travel {FreeTravel.Value}");
         }
 
         // Each target is patched on its own, so one missing method does not disable the rest.
         private static void Patch(Harmony harmony, Type type, string method, string prefix = null, string postfix = null,
-            int postfixPriority = Priority.Normal)
+            int postfixPriority = Priority.Normal, string finalizer = null)
         {
             try
             {
@@ -79,9 +83,29 @@ namespace RelaxedQuota
                 if (target == null) { Log.LogError($"Not found: {type.Name}.{method}"); return; }
                 harmony.Patch(target,
                     prefix == null ? null : new HarmonyMethod(typeof(Plugin), prefix),
-                    postfix == null ? null : new HarmonyMethod(typeof(Plugin), postfix) { priority = postfixPriority });
+                    postfix == null ? null : new HarmonyMethod(typeof(Plugin), postfix) { priority = postfixPriority },
+                    finalizer: finalizer == null ? null : new HarmonyMethod(typeof(Plugin), finalizer));
             }
             catch (Exception e) { Log.LogError($"Could not patch {type.Name}.{method}: {e.Message}"); }
+        }
+
+        // ---- free travel ----
+
+        // The game takes the route cost from the node's itemCost, both for the "route to X?" screen (buyRerouteToMoon -2)
+        // and for the confirmation (buyRerouteToMoon = level id), and the host accepts any credit total that is not higher.
+        // The price is zeroed only for this call and put back afterwards, so nothing else sees a changed price.
+        private static void FreeRoute(TerminalNode node, out int __state)
+        {
+            __state = -1;
+            if (node == null || node.buyRerouteToMoon == -1 || !FreeTravel.Value) return;
+            if (StartOfRound.Instance != null && StartOfRound.Instance.isChallengeFile) return;
+            __state = node.itemCost;
+            node.itemCost = 0;
+        }
+
+        private static void RestoreRoutePrice(TerminalNode node, int __state)
+        {
+            if (node != null && __state >= 0) node.itemCost = __state;
         }
 
         private static bool Active(out TimeOfDay tod, out StartOfRound sor)

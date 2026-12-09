@@ -1,8 +1,8 @@
 {
   "name": "RelaxedQuota",
-  "version_number": "0.2.2",
+  "version_number": "0.3.0",
   "website_url": "https://github.com/saganwarthog/RelaxedQuota",
-  "description": "Company buying rate always 100%, no profit quota, no deadline.",
+  "description": "Company buying rate always 100%, no quota, no deadline, free travel.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305"
   ]

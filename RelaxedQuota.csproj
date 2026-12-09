@@ -4,7 +4,7 @@
     <AssemblyName>RelaxedQuota</AssemblyName>
     <RootNamespace>RelaxedQuota</RootNamespace>
     <LangVersion>latest</LangVersion>
-    <Version>0.2.2</Version>
+    <Version>0.3.0</Version>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <DebugType>none</DebugType>
     <NoWarn>$(NoWarn);CS0618</NoWarn>
